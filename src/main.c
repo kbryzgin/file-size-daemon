@@ -33,7 +33,19 @@ int main(void) {
 
     printf("Socket successfully bound\n");
 
+    if (listen(server_fd, 5) == -1) {
+        perror("Listen error");
+        close(server_fd);
+        unlink(SOCKET_PATH);
+        return 1;
+    }
+
+    printf("Server is listening...\n");
+
+    sleep(30);
+
     close(server_fd);
+    unlink(SOCKET_PATH);
 
     return 0;
 }
