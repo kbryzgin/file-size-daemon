@@ -2,6 +2,7 @@
 #include <getopt.h>
 #include <unistd.h>
 #include <sys/types.h>
+#include <fcntl.h>
 
 #include "server.h"
 
@@ -21,6 +22,24 @@ static int daemonize(void) {
         perror("Setsid error");
         return -1;
     }
+    
+    int fd = open("/dev/null", O_RDWR);
+    if (fd == -1) {
+        perror("Open error");
+        return -1;
+    }
+
+    if (dup2(fd, STDIN_FILENO) == -1 ||
+        dup2(fd, STDOUT_FILENO) == -1 ||
+        dup2(fd, STDERR_FILENO) == -1) {
+        perror("Dup2 error");
+        
+        if (fd > STDERR_FILENO) close(fd);
+        
+        return -1;
+     }
+    
+    if (fd > STDERR_FILENO) close(fd);
 
     return 0;
 }
