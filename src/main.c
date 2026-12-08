@@ -13,6 +13,7 @@
 
 
 int main(void) {
+    // Server init
     struct sockaddr_un addr;
 
     int server_fd = socket(AF_UNIX, SOCK_STREAM, 0);
@@ -46,50 +47,50 @@ int main(void) {
 
     printf("Server is listening...\n");
 
-    int client_fd = accept(server_fd, NULL, NULL);
-    if (client_fd == - 1) {
-        perror("Accept error");
-        close(server_fd);
-        unlink(SOCKET_PATH);
-        return 1;
-    }
+    int exit_status = 0;
 
-    printf("Client file descriptor: %d\n", client_fd);
+    // Server loop
+    while (1) {
+        int client_fd = accept(server_fd, NULL, NULL);
+        if (client_fd == - 1) {
+            perror("Accept errore");
+            exit_status = 1;
+            break;
+        }
 
-    off_t size = 0;
-    char message[128];
-    int length;
+        printf("Client file descriptor: %d\n", client_fd);
 
-    if (get_file_size(FILE_PATH, &size) != 0) {
-        perror("File size error");
-        length = snprintf(message, sizeof(message), "ERROR\n");
-    } else {
-        length = snprintf(message, sizeof(message), "%jd\n", (intmax_t)size);
-    }
+        off_t size = 0;
+        char message[128];
+        int length;
 
-    if (length < 0 || (size_t)length >= sizeof(message)) {
-        fprintf(stderr, "Message formatting error\n");
+        if (get_file_size(FILE_PATH, &size) != 0) {
+            perror("File size error");
+            length = snprintf(message, sizeof(message), "ERROR\n");
+        } else {
+            length = snprintf(message, sizeof(message), "%jd\n", (intmax_t)size);
+        }   
 
+        if (length < 0 || (size_t)length >= sizeof(message)) {
+            fprintf(stderr, "Message formatting error\n");
+            close(client_fd);
+            continue;
+        }
+    
+        ssize_t sent = send(client_fd, message, (size_t)length, MSG_NOSIGNAL);
+        if (sent == -1) {
+            perror("Send error");
+            close(client_fd);
+            continue;
+        }
+    
+        printf("Bytes sent: %zd\n", sent);
         close(client_fd);
-        close(server_fd);
-        unlink(SOCKET_PATH);
-        return 1;
     }
-    
-    ssize_t sent = send(client_fd, message, length, MSG_NOSIGNAL);
-    if (sent == -1) {
-        perror("Send error");
-        close(server_fd);
-        close(client_fd);
-        unlink(SOCKET_PATH);
-        return 1;
-    }
-    
-    printf("Bytes sent: %zd\n", sent);
-    
-    close(client_fd);
+
+    // Server stop
     close(server_fd);
     unlink(SOCKET_PATH);
 
-    return 0;
+    return exit_status;
 }
