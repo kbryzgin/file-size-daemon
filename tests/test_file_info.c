@@ -38,10 +38,18 @@ void test_get_file_size_null_size(void) {
 }
 
 int main(void) {
+    printf("Tests for get_file_size run...\n");
     test_get_file_size_success();
+    printf("Exist file test complete\n");    
+
     test_get_file_size_not_found();
+    printf("No exist file test complete\n");    
+    
     test_get_file_size_null_path();
+    printf("NULL path test complete\n");    
+    
     test_get_file_size_null_size();
+    printf("NULL size test complete\n");    
     
     printf("All tests passed\n");
 
