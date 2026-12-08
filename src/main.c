@@ -83,8 +83,6 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    printf("Daemon mode: %d\n", daemon_mode);
-
     if (daemon_mode) {
         if (daemonize() != 0) return 1;
     }
