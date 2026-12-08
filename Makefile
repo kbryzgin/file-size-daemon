@@ -10,4 +10,4 @@ test: test_file_info
 	./test_file_info
 
 clean:
-	rm -f test_file_info test_file.txt
+	rm -f test_file_info
