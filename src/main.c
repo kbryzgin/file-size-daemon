@@ -51,6 +51,20 @@ int main(void) {
     }
 
     printf("Client file descriptor: %d\n", client_fd);
+
+    const char* message = "Test message from server\n";
+
+    ssize_t sent = send(client_fd, message, strlen(message), MSG_NOSIGNAL);
+    
+    if (sent == -1) {
+        perror("Send error");
+        close(server_fd);
+        close(client_fd);
+        unlink(SOCKET_PATH);
+        return 1;
+    }
+
+    printf("Bytes sent: %zd\n", sent);
     
     close(client_fd);
 
