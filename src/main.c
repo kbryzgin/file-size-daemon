@@ -3,9 +3,13 @@
 #include <sys/un.h>
 #include <stdio.h>
 #include <string.h>
+#include <inttypes.h>
+
+#include "file_info.h"
 
 
 #define SOCKET_PATH "/tmp/file-size.sock"
+#define FILE_PATH "tests/test_file.txt"
 
 
 int main(void) {
@@ -52,10 +56,27 @@ int main(void) {
 
     printf("Client file descriptor: %d\n", client_fd);
 
-    const char* message = "Test message from server\n";
+    off_t size = 0;
+    char message[128];
+    int length;
 
-    ssize_t sent = send(client_fd, message, strlen(message), MSG_NOSIGNAL);
+    if (get_file_size(FILE_PATH, &size) != 0) {
+        perror("File size error");
+        length = snprintf(message, sizeof(message), "ERROR\n");
+    } else {
+        length = snprintf(message, sizeof(message), "%jd\n", (intmax_t)size);
+    }
+
+    if (length < 0 || (size_t)length >= sizeof(message)) {
+        fprintf(stderr, "Message formatting error\n");
+
+        close(client_fd);
+        close(server_fd);
+        unlink(SOCKET_PATH);
+        return 1;
+    }
     
+    ssize_t sent = send(client_fd, message, length, MSG_NOSIGNAL);
     if (sent == -1) {
         perror("Send error");
         close(server_fd);
@@ -63,11 +84,10 @@ int main(void) {
         unlink(SOCKET_PATH);
         return 1;
     }
-
+    
     printf("Bytes sent: %zd\n", sent);
     
     close(client_fd);
-
     close(server_fd);
     unlink(SOCKET_PATH);
 
