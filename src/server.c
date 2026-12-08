@@ -1,3 +1,5 @@
+#define _POSIX_C_SOURCE 200809L
+
 #include <sys/socket.h>
 #include <unistd.h>
 #include <sys/un.h>
@@ -5,14 +7,33 @@
 #include <string.h>
 #include <inttypes.h>
 #include <errno.h>
+#include <signal.h>
 
 #include "file_info.h"
 #include "server.h"
 
 
+static volatile sig_atomic_t running = 1;
+
+static void signal_handler(int signum) {
+    (void)signum;
+    running = 0;
+}
+
 int server_run(const char* socket_path, const char* file_path) {
     if (socket_path == NULL || file_path == NULL) {
         errno = EINVAL;
+        return -1;
+    }
+
+    struct sigaction sa = {0};
+    
+    sa.sa_handler = signal_handler;
+    sigemptyset(&sa.sa_mask);
+
+    if (sigaction(SIGINT, &sa, NULL) == -1 ||
+        sigaction(SIGTERM, &sa, NULL) == -1) {
+        perror("Sigaction error");
         return -1;
     }
     
@@ -57,9 +78,10 @@ int server_run(const char* socket_path, const char* file_path) {
     int exit_status = 0;
 
     // Server loop
-    while (1) {
+    while (running) {
         int client_fd = accept(server_fd, NULL, NULL);
         if (client_fd == - 1) {
+            if (errno == EINTR) continue;
             perror("Accept error");
             exit_status = -1;
             break;
