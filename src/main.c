@@ -17,6 +17,11 @@ static int daemonize(void) {
         _exit(0);
     }
 
+    if (setsid() == -1) {
+        perror("Setsid error");
+        return -1;
+    }
+
     return 0;
 }
 
