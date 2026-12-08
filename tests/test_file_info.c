@@ -24,6 +24,14 @@ void test_get_file_size_success(void) {
     assert(remove_status == 0);
 }
 
+void test_get_file_size_not_found(void) {
+    off_t size = -1;
+
+    int file_size_status = get_file_size("no_exist_file.txt", &size);
+    assert(file_size_status == -1);
+    assert(size == -1);
+}
+
 int main(void) {
     test_get_file_size_success();
     
