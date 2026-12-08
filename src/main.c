@@ -42,7 +42,17 @@ int main(void) {
 
     printf("Server is listening...\n");
 
-    sleep(30);
+    int client_fd = accept(server_fd, NULL, NULL);
+    if (client_fd == - 1) {
+        perror("Accept error");
+        close(server_fd);
+        unlink(SOCKET_PATH);
+        return 1;
+    }
+
+    printf("Client file descriptor: %d\n", client_fd);
+    
+    close(client_fd);
 
     close(server_fd);
     unlink(SOCKET_PATH);
