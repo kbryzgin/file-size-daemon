@@ -9,7 +9,7 @@
 
 
 #define SOCKET_PATH "/tmp/file-size.sock"
-#define FILE_PATH "tests/test_file.txt"
+#define FILE_PATH "tests/runtime_file.txt"
 
 
 int main(void) {
