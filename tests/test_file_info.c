@@ -7,7 +7,7 @@
 void test_get_file_size_success(void) {
     off_t size = 0;
 
-    int file_size_status = get_file_size("test_file.txt", &size);
+    int file_size_status = get_file_size("tests/test_file.txt", &size);
     assert(file_size_status == 0);
     assert(size == 6);
 }
@@ -29,7 +29,7 @@ void test_get_file_size_null_path(void) {
 }
 
 void test_get_file_size_null_size(void) {
-    int file_size_status = get_file_size("test_file.txt", NULL);
+    int file_size_status = get_file_size("tests/test_file.txt", NULL);
     assert(file_size_status == -1);
 }
 
