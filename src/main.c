@@ -18,6 +18,8 @@ int main(void) {
     }
 
     printf("File descriptor: %d\n", server_fd);
+    
+    unlink(SOCKET_PATH);
 
     memset(&addr, 0, sizeof(addr));
     addr.sun_family = AF_UNIX;
