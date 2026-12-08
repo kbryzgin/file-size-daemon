@@ -1,8 +1,24 @@
 #include <stdio.h>
 #include <getopt.h>
+#include <unistd.h>
+#include <sys/types.h>
 
 #include "server.h"
 
+
+static int daemonize(void) {
+    pid_t pid = fork();
+    if (pid == -1) {
+        perror("Fork error");
+        return -1;
+    }
+
+    if (pid > 0) {
+        _exit(0);
+    }
+
+    return 0;
+}
 
 int main(int argc, char* argv[]) {
     const char* socket_path = NULL;
@@ -44,6 +60,10 @@ int main(int argc, char* argv[]) {
     }
 
     printf("Daemon mode: %d\n", daemon_mode);
+
+    if (daemon_mode) {
+        if (daemonize() != 0) return 1;
+    }
     
     if (server_run(socket_path, file_path) != 0) return 1;
     
