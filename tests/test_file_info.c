@@ -40,6 +40,11 @@ void test_get_file_size_null_path(void) {
     assert(size == -1);
 }
 
+void test_get_file_size_null_size(void) {
+    int file_size_status = get_file_size("test_file.txt", NULL);
+    assert(file_size_status == -1);
+}
+
 int main(void) {
     test_get_file_size_success();
     
