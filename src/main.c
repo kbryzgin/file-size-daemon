@@ -1,12 +1,16 @@
 #include <sys/socket.h>
 #include <unistd.h>
+#include <sys/un.h>
 #include <stdio.h>
+#include <string.h>
 
 
 #define SOCKET_PATH "/tmp/file-size.sock"
 
 
 int main(void) {
+    struct sockaddr_un addr;
+
     int server_fd = socket(AF_UNIX, SOCK_STREAM, 0);
     if (server_fd == -1) {
         perror("Socket error");
@@ -14,6 +18,18 @@ int main(void) {
     }
 
     printf("File descriptor: %d\n", server_fd);
+
+    memset(&addr, 0, sizeof(addr));
+    addr.sun_family = AF_UNIX;
+    strncpy(addr.sun_path, SOCKET_PATH, sizeof(addr.sun_path) - 1);
+
+    if (bind(server_fd, (struct sockaddr*)&addr, sizeof(addr)) == -1) {
+        perror("Bind error");
+        close(server_fd);
+        return 1;
+    }
+
+    printf("Socket successfully bound\n");
 
     close(server_fd);
 
