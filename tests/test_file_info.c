@@ -35,6 +35,9 @@ void test_get_file_size_null_size(void) {
 
 int main(void) {
     test_get_file_size_success();
+    test_get_file_size_not_found();
+    test_get_file_size_null_path();
+    test_get_file_size_null_size();
     
     printf("All tests passed\n");
 
