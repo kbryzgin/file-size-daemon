@@ -1,3 +1,8 @@
+#define _POSIX_C_SOURCE 200809L
+
+#include <sys/file.h>
+#include <inttypes.h>
+#include <errno.h>
 #include <stdio.h>
 #include <getopt.h>
 #include <unistd.h>
@@ -6,6 +11,42 @@
 
 #include "server.h"
 
+#define PID_FILE_PATH "/tmp/file-size-daemon.pid"
+
+static int pid_file_create(const char* path) {
+    int fd = open(path, O_WRONLY | O_CREAT | O_NOFOLLOW, 0644);
+    
+    if (fd == -1) {
+        perror("PID file open error");
+        return -1;
+    }
+
+    if (flock(fd, LOCK_EX | LOCK_NB) == -1) {
+        perror("PID file lock error");
+        goto cleanup;
+    }
+
+    if (ftruncate(fd, 0) == -1) {
+        perror("PID file truncate error");
+        goto cleanup;
+    }
+
+    pid_t pid = getpid();
+    if (dprintf(fd, "%jd\n", (intmax)pid) < 0) {
+        perror("PID file write error");
+        goto cleanup;
+    }
+
+    return fd;
+
+    cleanup:
+        close(fd);
+        return -1;
+}
+
+static void pid_file_remove(const char* path, int fd) {
+    
+}
 
 static int daemonize(void) {
     pid_t pid = fork();
