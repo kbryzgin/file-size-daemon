@@ -37,7 +37,7 @@ int server_run(const char* socket_path, const char* file_path) {
         return -1;
     }
     
-    // Server init
+    /* Server init */
     struct sockaddr_un addr;
     if (strlen(socket_path) >= sizeof(addr.sun_path)) {
         errno = ENAMETOOLONG;
@@ -77,7 +77,7 @@ int server_run(const char* socket_path, const char* file_path) {
 
     int exit_status = 0;
 
-    // Server loop
+    /* Server loop */
     while (running) {
         int client_fd = accept(server_fd, NULL, NULL);
         if (client_fd == - 1) {
@@ -117,7 +117,7 @@ int server_run(const char* socket_path, const char* file_path) {
         close(client_fd);
     }
 
-    // Server stop
+    /* Server stop */
     close(server_fd);
     unlink(socket_path);
 
