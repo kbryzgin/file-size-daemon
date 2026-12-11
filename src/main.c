@@ -45,7 +45,13 @@ static int pid_file_create(const char* path) {
 }
 
 static void pid_file_remove(const char* path, int fd) {
-    
+    if (unlink(path) == -1) {
+        perror("PID file unlink error")
+    }
+
+    if (close(fd) == -1) {
+        perror("PID file close error");
+    }
 }
 
 static int daemonize(void) {
