@@ -2,7 +2,6 @@
 
 #include <sys/file.h>
 #include <inttypes.h>
-#include <errno.h>
 #include <stdio.h>
 #include <getopt.h>
 #include <unistd.h>
@@ -32,7 +31,7 @@ static int pid_file_create(const char* path) {
     }
 
     pid_t pid = getpid();
-    if (dprintf(fd, "%jd\n", (intmax)pid) < 0) {
+    if (dprintf(fd, "%jd\n", (intmax_t)pid) < 0) {
         perror("PID file write error");
         goto cleanup;
     }
@@ -46,7 +45,7 @@ static int pid_file_create(const char* path) {
 
 static void pid_file_remove(const char* path, int fd) {
     if (unlink(path) == -1) {
-        perror("PID file unlink error")
+        perror("PID file unlink error");
     }
 
     if (close(fd) == -1) {
@@ -96,6 +95,7 @@ int main(int argc, char* argv[]) {
     const char* file_path = NULL;
     int daemon_mode = 0;
     int opt;
+    int pid_fd = -1;
 
     while((opt = getopt(argc, argv, "s:f:dh")) != -1) {
         switch (opt) {
@@ -132,9 +132,14 @@ int main(int argc, char* argv[]) {
 
     if (daemon_mode) {
         if (daemonize() != 0) return 1;
+        
+        pid_fd = pid_file_create(PID_FILE_PATH);
+        if (pid_fd == -1) return 1;
     }
     
-    if (server_run(socket_path, file_path) != 0) return 1;
-    
+    int result = server_run(socket_path, file_path);
+    if (pid_fd != -1) pid_file_remove(PID_FILE_PATH, pid_fd);
+    if (result != 0) return 1;    
+ 
     return 0;
 }
