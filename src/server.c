@@ -21,6 +21,10 @@ static void signal_handler(int signum) {
 }
 
 int server_run(const char* socket_path, const char* file_path) {
+    int exit_status = -1;
+    int server_fd = -1;
+    int socket_bound = 0;    
+
     if (socket_path == NULL || file_path == NULL) {
         errno = EINVAL;
         return -1;
@@ -44,7 +48,7 @@ int server_run(const char* socket_path, const char* file_path) {
         return -1;
     }
 
-    int server_fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    server_fd = socket(AF_UNIX, SOCK_STREAM, 0);
     if (server_fd == -1) {
         perror("Socket error");
         return -1;
@@ -52,30 +56,24 @@ int server_run(const char* socket_path, const char* file_path) {
 
     printf("File descriptor: %d\n", server_fd);
     
-    unlink(socket_path);
-
     memset(&addr, 0, sizeof(addr));
     addr.sun_family = AF_UNIX;
     strncpy(addr.sun_path, socket_path, sizeof(addr.sun_path) - 1);
 
     if (bind(server_fd, (struct sockaddr*)&addr, sizeof(addr)) == -1) {
         perror("Bind error");
-        close(server_fd);
-        return -1;
+        goto cleanup;
     }
-
+    
+    socket_bound = 1;
     printf("Socket successfully bound\n");
 
     if (listen(server_fd, 5) == -1) {
         perror("Listen error");
-        close(server_fd);
-        unlink(socket_path);
-        return -1;
+        goto cleanup;
     }
 
     printf("Server is listening...\n");
-
-    int exit_status = 0;
 
     /* Server loop */
     while (running) {
@@ -83,8 +81,7 @@ int server_run(const char* socket_path, const char* file_path) {
         if (client_fd == - 1) {
             if (errno == EINTR) continue;
             perror("Accept error");
-            exit_status = -1;
-            break;
+            goto cleanup;
         }
 
         printf("Client file descriptor: %d\n", client_fd);
@@ -117,9 +114,12 @@ int server_run(const char* socket_path, const char* file_path) {
         close(client_fd);
     }
 
-    /* Server stop */
-    close(server_fd);
-    unlink(socket_path);
+    exit_status = 0;
 
-    return exit_status;
+    /* Server stop */
+    cleanup:
+        if (server_fd != -1) close(server_fd);
+        if (socket_bound) unlink(socket_path);
+        
+        return exit_status;
 }
